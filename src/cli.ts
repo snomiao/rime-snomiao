@@ -105,6 +105,11 @@ async function setupMacOS(rimeDir: string) {
   if (v) console.log(`→ Squirrel ${v} ready`);
 
   const rimeDest = path.join(HOME, "Library", "Rime");
+  if (existsSync(rimeDest) && readdirSync(rimeDest).length > 0) {
+    const backup = `${rimeDest}.bak-${new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14)}`;
+    await cp(rimeDest, backup, { recursive: true });
+    console.log(`→ Backed up existing config → ${tilde(backup)}`);
+  }
   await mkdir(rimeDest, { recursive: true });
   await cp(rimeDir, rimeDest, { recursive: true, force: true });
   const { count, bytes } = summarizeDir(rimeDir);

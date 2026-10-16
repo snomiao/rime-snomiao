@@ -69,7 +69,7 @@ The project mainly solve the following issues:
 
 1. In the upper right corner of the screen, in the input method drop-down menu, click on 'Deploy' to load.
 
-- TODO, PR's welcome.
+- Or simply run `npx rime-snomiao` — it installs Squirrel if missing (needs sudo for the .pkg), backs up an existing `~/Library/Rime` to `~/Library/Rime.bak-<timestamp>`, copies the config, reloads Squirrel and opens System Settings → Input Sources.
 
 ### Install on Windows 🪟
 
