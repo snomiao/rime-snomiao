@@ -6,7 +6,7 @@ local MODEL = os.getenv("RIME_LLM_MODEL") or "qwen3.8:27b"
 local URL = "http://127.0.0.1:11434/api/chat"
 local MIN_LEN = 4
 local CACHE = (os.getenv("HOME") or "") .. "/Library/Caches/rime-snomiao-llm"
-local PROMPT = "You are a pinyin input method. Convert the pinyin (may be mixed with English) to the most likely Chinese text. Output only the text."
+local PROMPT = "You are a multilingual input method editor. The user types romanized text without spaces: Chinese pinyin, Japanese romaji, or French/English words missing accents. Detect the language and output only the best native-script text (Chinese hanzi; Japanese kanji/kana; French with accents). Do not translate. Output nothing else."
 
 os.execute("mkdir -p '" .. CACHE .. "'")
 
