@@ -3,10 +3,8 @@
 -- writes the answer into a cache dir; the cached answer is inserted as the
 -- 2nd candidate the next time the same preedit is rendered (next keystroke).
 local MODEL = os.getenv("RIME_LLM_MODEL") or "qwen3.8:27b"
-local URL = "http://127.0.0.1:11434/api/chat"
 local MIN_LEN = 4
 local CACHE = (os.getenv("HOME") or "") .. "/Library/Caches/rime-snomiao-llm"
-local PROMPT = "You are a multilingual input method editor. The user types romanized text without spaces: Chinese pinyin, Japanese romaji, or French/English words missing accents. Detect the language and output only the best native-script text (Chinese hanzi; Japanese kanji/kana; French with accents). Do not translate. Output nothing else."
 
 os.execute("mkdir -p '" .. CACHE .. "'")
 
@@ -18,22 +16,21 @@ local function read(path)
 end
 
 local DEBOUNCE = "0.5"
+local USER_DIR = (rime_api and rime_api.get_user_data_dir and rime_api.get_user_data_dir())
+  or ((os.getenv("HOME") or "") .. "/Library/Rime")
+local QUERY = USER_DIR .. "/lua/llm_query.py"
 
 -- Debounced: only the most recent preedit actually reaches Ollama; superseded
 -- ones exit after the sleep and drop their .pending marker so they can retry.
+-- llm_query.py asks the model and drops answers that don't match what was typed.
 local function fire(input, path)
-  local body = string.format(
-    '{"model":"%s","stream":false,"think":false,"keep_alive":"30m","options":{"num_predict":48,"temperature":0},'
-    .. '"messages":[{"role":"system","content":"%s"},{"role":"user","content":"%s"}]}',
-    MODEL, PROMPT, input)
   local latest = CACHE .. "/.latest"
-  -- input is restricted to [a-z' ] by the caller, so quoting is safe
+  -- input is restricted to [a-z] by the caller, so quoting is safe
   local cmd = string.format(
     "(echo '%s' > '%s'; sleep %s; "
-    .. "if [ \"$(cat '%s')\" = '%s' ]; then "
-    .. "curl -s -m 60 %s -d '%s' | /usr/bin/python3 -c \"import json,sys;print(json.load(sys.stdin)['message']['content'].strip().split(chr(10))[0],end='')\" > '%s.tmp' 2>/dev/null && [ -s '%s.tmp' ] && mv '%s.tmp' '%s'; fi; "
-    .. "rm -f '%s.tmp' '%s.pending') >/dev/null 2>&1 &",
-    path, latest, DEBOUNCE, latest, path, URL, body, path, path, path, path, path, path)
+    .. "if [ \"$(cat '%s')\" = '%s' ]; then /usr/bin/python3 -I '%s' '%s' '%s' '%s'; fi; "
+    .. "rm -f '%s.pending') >/dev/null 2>&1 &",
+    path, latest, DEBOUNCE, latest, path, QUERY, input, path, MODEL, path)
   os.execute(cmd)
 end
 
@@ -47,9 +44,9 @@ function M.func(input, env)
     local s = read(path)
     if s and #s > 0 then
       llm = s
-    elseif not read(path .. ".pending") then
+    elseif not read(path .. ".fail") and not read(path .. ".pending") then
       local p = io.open(path .. ".pending", "w"); if p then p:close() end
-      fire(preedit:gsub("'", " "), path)
+      fire((preedit:gsub("'", "")), path)
     end
   end
   local n = 0
