@@ -1,0 +1,5 @@
+# Managed by Rime Snomiao Settings v1
+patch:
+  "engine/processors/@before 0": lua_processor@*sno_languages*processor
+  "engine/translators/@before 0": lua_translator@*sno_languages*translator
+  "recognizer/patterns/sno_languages": "^PREFIX[a-z]*$"

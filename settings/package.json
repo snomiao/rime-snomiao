@@ -1,0 +1,8 @@
+{
+  "name": "rime-snomiao-settings",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "tauri dev", "build": "tauri build", "test": "bun test" },
+  "devDependencies": { "@tauri-apps/cli": "^2" }
+}

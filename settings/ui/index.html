@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Rime Snomiao · Language settings</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header><div class="brand"><span class="mark" aria-hidden="true">雪</span> Rime Snomiao</div>
+    <span class="local">Local dictionary</span>
+  </header>
+  <h1>Language settings</h1>
+  <div class="columns">
+    <div class="settings">
+      <section>
+        <h2>Languages</h2>
+        <fieldset><legend>I know</legend><div id="native" class="choices"></div></fieldset>
+        <fieldset><legend>I’m learning</legend><div id="learning" class="choices"></div></fieldset>
+      </section>
+      <section>
+        <h2>Translation matrix</h2>
+        <p id="coverage"></p>
+        <div class="table-wrap"><table id="matrix" aria-label="Enabled translation directions"></table></div>
+        <label class="mixed"><input id="mixed" type="checkbox"> Mix pinyin and romaji within a word</label>
+        <p>Try <code>xuekou</code> for 学校. Enable both readings for the same target.</p>
+      </section>
+      <section>
+        <h2>Typing mode</h2>
+        <div class="modes">
+          <label><input type="radio" name="mode" value="learn"><strong>Learn</strong><span>Show readings and meanings.</span></label>
+          <label><input type="radio" name="mode" value="write"><strong>Write</strong><span>Hide hints while you type.</span></label>
+          <label><input type="radio" name="mode" value="lookup"><strong>Look up</strong><span>Only suggest after a prefix.</span></label>
+        </div>
+        <label class="binding">One-time lookup<select id="prefix"></select></label>
+        <label class="binding">Switch Learn / Write<select id="shortcut"></select></label>
+        <p id="example"></p>
+      </section>
+    </div>
+    <aside>
+      <div class="preview">
+        <h2>Try your setup</h2>
+        <p id="summary"></p>
+        <label for="query">Type a word</label>
+        <input type="text" id="query" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="65" value="francais">
+        <div id="candidates" aria-live="polite"></div>
+        <div id="examples"></div>
+        <p>Pick a suggestion or press Space to insert the first one.</p>
+        <label for="output">Practice text</label>
+        <textarea id="output" placeholder="Your words appear here" rows="2" spellcheck="false"></textarea>
+        <p>Practice text stays here and clears when you close the panel.</p>
+      </div>
+      <div class="actions">
+        <button id="apply">Apply to Rime</button>
+        <p role="status" id="status"></p>
+        <div class="links"><button id="export">Export profile</button><button id="detach">Disconnect</button></div>
+        <p id="feedback" role="alert"></p>
+      </div>
+    </aside>
+  </div>
+  <footer>These settings control the extra dictionary. Your existing Rime translators keep their own candidates.</footer>
+</main>
+<script type="module" src="app.js"></script>
+</body></html>
