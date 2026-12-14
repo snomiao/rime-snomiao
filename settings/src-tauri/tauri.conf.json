@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Rime Snomiao Settings",
+  "version": "0.1.0",
+  "identifier": "io.github.snomiao.rime-settings",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "Rime Snomiao · Languages", "width": 1040, "height": 800, "minWidth": 720, "minHeight": 600 }],
+    "security": { "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self'; script-src 'self'; img-src 'self' data:" }
+  },
+  "bundle": { "active": true, "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"] }
+}

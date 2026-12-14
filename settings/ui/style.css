@@ -1,0 +1,71 @@
+:root {
+  font: 15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:#183f36; background:#faf9f5; accent-color:#20654f;
+  --line:#d7dfd9; --green:#1e614e; --muted:#586d66;
+}
+*{box-sizing:border-box}
+body,h1,h2,p,fieldset{margin:0}
+main{max-width:1120px;margin:auto;padding:24px clamp(22px,4.5vw,64px)}
+header,.brand,.local,.binding,.links,.mixed,.choices label,#candidates button{display:flex;align-items:center;gap:9px}
+header,.binding,.links,#candidates button{justify-content:space-between}
+header{padding-bottom:17px;border-bottom:1px solid var(--line)}
+.brand{font-weight:680;letter-spacing:-.2px}
+.mark{display:grid;place-items:center;color:white;background:#154c42;border-radius:9px;width:33px;height:33px;font-size:19px}
+.local{font-size:12px;color:var(--green)}
+.local::before{content:"";width:7px;height:7px;border-radius:50%;background:#469775}
+h1{font:normal clamp(32px,4vw,44px)/1.25 Georgia,serif;letter-spacing:-1px;margin:24px 0}
+h2{font-size:17px;font-weight:660;letter-spacing:-.25px;margin-bottom:6px}
+.columns{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(278px,1fr);gap:clamp(24px,5vw,72px)}
+section+section{padding-top:20px;border-top:1px solid var(--line);margin-top:22px}
+fieldset{border:none;min-width:0;padding:0;margin-top:12px}
+legend,.preview label{font-weight:550;font-size:13px;padding:0;margin-bottom:7px}
+.choices,.modes,#examples{display:flex;flex-wrap:wrap;gap:7px}
+.choices label,.modes label{border:1px solid var(--line);background:white;border-radius:9px;padding:8px 11px;font-size:13px;cursor:pointer}
+.choices label:has(:checked),.modes label:has(:checked){background:#e6f1e9;border-color:#8db7a2}
+input[type=checkbox],input[type=radio]{margin:0;cursor:pointer;width:16px;height:16px;vertical-align:middle}
+p,footer,.modes span{font-size:13px;line-height:1.5;color:var(--muted)}
+code{font-size:12px}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:white;margin:14px 0}
+table{width:100%;border-collapse:collapse;text-align:center;font-size:13px}
+caption{padding:12px}
+th,td{padding:10px 12px;white-space:nowrap}
+th{font-weight:550}
+th:first-child{text-align:left}
+thead{background:#eef1eb}
+td{font-size:12px;color:var(--muted)}
+tbody tr+tr{border-top:1px solid #e8ebe7}
+.mixed,.binding{font-size:14px;margin:10px 0 5px}
+.modes{margin:12px 0 18px}
+.modes label{flex:1 1 96px;padding:12px 10px}
+.modes strong{margin-left:6px}
+.modes span{display:block;font-size:12px;margin-top:6px}
+select,#query,textarea{font:inherit;color:inherit;border:1px solid #b6ccc2;border-radius:8px;background:white;padding:8px}
+select{min-width:140px}
+aside{position:sticky;top:16px;align-self:start;min-width:0}
+.preview{background:#164c41;color:#fffdf4;border-radius:18px;padding:22px}
+.preview h2{font:normal 26px Georgia,serif}
+.preview p{color:#c0dcd2;font-size:12px}
+.preview label{display:block;margin-top:15px;color:#eff7f1}
+#query,textarea{display:block;width:100%;padding:11px 12px;color:#163e35;background:#f9faf6;border-color:transparent}
+#query{font:17px ui-monospace,monospace}
+textarea{resize:vertical;margin-bottom:8px}
+button{font:inherit;cursor:pointer;border:none;border-radius:9px;color:inherit;background:transparent;padding:0}
+#candidates{margin:8px 0 12px;font-size:13px}
+#candidates button{width:100%;text-align:left;font-weight:500;padding:8px 7px;font-size:16px;overflow-wrap:anywhere}
+#candidates button:first-child{background:#2b6758;color:#fff0ce}
+#candidates small{font-weight:400;color:#dfede7;text-align:right;font-size:12px}
+#candidates button:hover,#examples button:hover{background:#367866}
+#examples{margin:0 0 12px}
+#examples button{border-radius:6px;border:1px solid #689087;padding:4px 7px;font:12px ui-monospace,monospace}
+.actions{padding:15px 2px}
+#apply{width:100%;font-weight:600;background:#f9b575;padding:12px}
+#apply:hover{background:#ffa95b}
+button:disabled{cursor:default;opacity:.5}
+#status,#feedback{overflow-wrap:anywhere;margin-top:10px;font-size:12px}
+#feedback{font-weight:600;color:var(--green)}
+.links{margin-top:12px;font-size:13px}
+.links button{text-decoration:underline;text-underline-offset:3px}
+footer{border-top:1px solid var(--line);margin-top:22px;padding-top:14px}
+:focus-visible{outline:3px solid #df8c3e;outline-offset:3px}
+@media(max-height:710px){aside{position:static}}
+@media(max-width:700px){.columns{grid-template-columns:1fr}aside{position:static}main{padding:18px}.choices label{flex:1 1 40%}}

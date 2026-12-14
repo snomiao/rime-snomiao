@@ -15,7 +15,7 @@ schema:
     - japanese
     - japanese_pinyin
     # emoji輸入
-    # - sno_emoji
+    - sno_emoji
     # 五筆
     - sno_wubi
     - sno_wubi_kanji
