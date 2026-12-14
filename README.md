@@ -12,6 +12,10 @@ The integrated input method for multilingual users now supports mixed input of P
 
 - Language: [English] | [简体中文](./README.chs.md)
 
+## Offline language settings
+
+The optional [Tauri settings app](./settings/README.md) adds French spelling and a four-language phrasebook. Choose translation directions, try mixed pinyin and romaji, and switch between writing and learning while you type. Try `francais` → **français** or `owenhewase` → **お問い合せ** (*otoiawase*).
+
 ## Why?
 
 The project mainly solve the following issues:
