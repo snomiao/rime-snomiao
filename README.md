@@ -27,6 +27,7 @@ The project mainly solve the following issues:
 - Know Wubi, but sometimes can't remember certain characters and want to use Pinyin. (Mixed Wubi and Pinyin input)
 - Sometimes want to type some emojis 😈. (Convert Chinese characters to emojis)
 - Want a kaomoji (´・ω・`)? Type its romaji name: `shobon`, `yareyare`, `chabudai`, or `kaomoji` for the whole list. ([japanese.kaomoji](./Rime/japanese.kaomoji.dict.yaml))
+- Talk like 是的捏 / 好的呢 / 可爱哒 / 吃了吗? Type the word and particle as one pinyin code: `shidenie`, `haodene`, `keaida`, `chilema` (particles 捏 呢 哒 呀 啦 吗 嘛 吧 哇 耶; codes that are already Japanese, English, emoji or wubi entries are left alone). ([particle_translator.lua](./Rime/lua/particle_translator.lua))
 
 - 🌠 Realize all these dreams simultaneously (using this solution)
 

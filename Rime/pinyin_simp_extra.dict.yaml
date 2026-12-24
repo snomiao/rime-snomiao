@@ -1,0 +1,14 @@
+# encoding: utf-8
+#
+# Common spoken words missing from pinyin_simp, imported by japanese_pinyin.
+# Weights are on pinyin_simp's scale (使得 shi de is 8578, 好的 hao de 36136).
+# lua/particle_translator.lua builds on these: shidenie → 是的捏.
+
+---
+name: pinyin_simp_extra
+version: "1.0.0"
+sort: by_weight
+...
+
+是的	shi de	40000
+对的	dui de	30000

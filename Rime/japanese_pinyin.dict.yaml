@@ -15,6 +15,7 @@ import_tables:
   - japanese_pinyin_simp
   - japanese_chars
   - pinyin_simp
+  - pinyin_simp_extra
 ...
 
 # Small forms
