@@ -26,6 +26,7 @@ The project mainly solve the following issues:
 - Know Chinese and are learning Japanese, want to know how to type the same character in Japanese? (Reverse lookup for Japanese)
 - Know Wubi, but sometimes can't remember certain characters and want to use Pinyin. (Mixed Wubi and Pinyin input)
 - Sometimes want to type some emojis 😈. (Convert Chinese characters to emojis)
+- Want a kaomoji (´・ω・`)? Type its romaji name: `shobon`, `yareyare`, `chabudai`, or `kaomoji` for the whole list. ([japanese.kaomoji](./Rime/japanese.kaomoji.dict.yaml))
 
 - 🌠 Realize all these dreams simultaneously (using this solution)
 

@@ -1,0 +1,367 @@
+# encoding: utf-8
+#
+# 顔文字 (kaomoji), typed by their romaji names. Imported by japanese.dict.yaml,
+# so they come up next to ordinary Japanese candidates: shobon → (´・ω・`),
+# yareyare → ┐(´д`)┌. Every face is also under `kaomoji`.
+# Codes follow the japanese tables: lowercase romaji, `-` for ー.
+
+---
+name: japanese.kaomoji
+version: "1.0.0"
+sort: original
+...
+
+(^_^)	nikoniko
+(^_^)	niko
+(^_^)	egao
+(^_^)	kaomoji
+(^^)	niko
+(^^)	egao
+(^^)	kaomoji
+(*^▽^*)	ureshii
+(*^▽^*)	nikoniko
+(*^▽^*)	kaomoji
+(≧▽≦)	kyaa
+(≧▽≦)	ureshii
+(≧▽≦)	kaomoji
+(*´▽`*)	ukkari
+(*´▽`*)	nikoniko
+(*´▽`*)	hoccori
+(*´▽`*)	kaomoji
+(´∀｀)	nikoniko
+(´∀｀)	niko
+(´∀｀)	kaomoji
+(・∀・)	ii
+(・∀・)	niyaniya
+(・∀・)	kaomoji
+(￣▽￣)	niyari
+(￣▽￣)	niyaniya
+(￣▽￣)	kaomoji
+( ´ ▽ ` )ﾉ	yaa
+( ´ ▽ ` )ﾉ	ohayou
+( ´ ▽ ` )ﾉ	konnichiha
+( ´ ▽ ` )ﾉ	kaomoji
+(^_^)/	yaa
+(^_^)/	konnichiha
+(^_^)/	kaomoji
+(^o^)/	yaa
+(^o^)/	kaomoji
+ヽ(・∀・)ﾉ	waai
+ヽ(・∀・)ﾉ	banzai
+ヽ(・∀・)ﾉ	kaomoji
+＼(^o^)／	banzai
+＼(^o^)／	waai
+＼(^o^)／	kaomoji
+ヽ(＾Д＾)ﾉ	yatta
+ヽ(＾Д＾)ﾉ	waai
+ヽ(＾Д＾)ﾉ	kaomoji
+٩(◕‿◕)۶	yatta
+٩(◕‿◕)۶	ureshii
+٩(◕‿◕)۶	kaomoji
+(ง •̀_•́)ง	ganbaru
+(ง •̀_•́)ง	ganbare
+(ง •̀_•́)ง	kaomoji
+(๑•̀ㅂ•́)و✧	ganbaru
+(๑•̀ㅂ•́)و✧	doya
+(๑•̀ㅂ•́)و✧	kaomoji
+(｀・ω・´)	kiri
+(｀・ω・´)	kiritto
+(｀・ω・´)	shakiin
+(｀・ω・´)	kaomoji
+(´・ω・`)	shobon
+(´・ω・`)	shobo-n
+(´・ω・`)	kaomoji
+(´；ω；`)	buwa
+(´；ω；`)	naku
+(´；ω；`)	kanashii
+(´；ω；`)	kaomoji
+(T_T)	naku
+(T_T)	kanashii
+(T_T)	kaomoji
+(;_;)	naku
+(;_;)	kanashii
+(;_;)	kaomoji
+(´；д；`)	naku
+(´；д；`)	kanashii
+(´；д；`)	kaomoji
+｡ﾟ(ﾟ´Д｀ﾟ)ﾟ｡	gyannaki
+｡ﾟ(ﾟ´Д｀ﾟ)ﾟ｡	naku
+｡ﾟ(ﾟ´Д｀ﾟ)ﾟ｡	kaomoji
+(；´Д｀)	haa
+(；´Д｀)	komatta
+(；´Д｀)	kaomoji
+(^_^;)	ase
+(^_^;)	asease
+(^_^;)	kaomoji
+(^^;	ase
+(^^;	kaomoji
+(・_・;)	ase
+(・_・;)	aseri
+(・_・;)	kaomoji
+(￣▽￣;)	ase
+(￣▽￣;)	niga
+(￣▽￣;)	kaomoji
+(｀・ω・´)ゞ	ryoukai
+(｀・ω・´)ゞ	keirei
+(｀・ω・´)ゞ	kaomoji
+(＾＾ゞ	tehe
+(＾＾ゞ	kaomoji
+(・ω<)	tehepero
+(・ω<)	tehe
+(・ω<)	kaomoji
+てへぺろ(・ω<)	tehepero
+てへぺろ(・ω<)	kaomoji
+(*ﾉωﾉ)	hazukashii
+(*ﾉωﾉ)	tere
+(*ﾉωﾉ)	kaomoji
+(〃▽〃)	tere
+(〃▽〃)	hazukashii
+(〃▽〃)	kaomoji
+(*/ω＼*)	hazukashii
+(*/ω＼*)	kaomoji
+(｡･ω･｡)	kawaii
+(｡･ω･｡)	kaomoji
+(｡>﹏<｡)	uu
+(｡>﹏<｡)	komatta
+(｡>﹏<｡)	kaomoji
+(´・ω・)つ	douzo
+(´・ω・)つ	kaomoji
+(っ´ω`)っ	gyu-
+(っ´ω`)っ	hagu
+(っ´ω`)っ	kaomoji
+(っ´▽`)っ	gyu-
+(っ´▽`)っ	hagu
+(っ´▽`)っ	kaomoji
+⊂(・∀・⊂)	ha-gu
+⊂(・∀・⊂)	hagu
+⊂(・∀・⊂)	kaomoji
+(*˘︶˘*)	hoccori
+(*˘︶˘*)	shiawase
+(*˘︶˘*)	kaomoji
+(˘ω˘)	suya
+(˘ω˘)	nemui
+(˘ω˘)	kaomoji
+(-_-)zzz	nemui
+(-_-)zzz	suya
+(-_-)zzz	kaomoji
+( ˘ω˘ )ｽﾔｧ	suya
+( ˘ω˘ )ｽﾔｧ	suyaa
+( ˘ω˘ )ｽﾔｧ	kaomoji
+(￣ー￣)	niyari
+(￣ー￣)	doya
+(￣ー￣)	kaomoji
+( ｰ`дｰ´)	kiri
+( ｰ`дｰ´)	kiritto
+( ｰ`дｰ´)	kaomoji
+(￣^￣)	fun
+(￣^￣)	kaomoji
+(｀ε´)	pun
+(｀ε´)	puun
+(｀ε´)	kaomoji
+(＃｀Д´)	okoru
+(＃｀Д´)	ikari
+(＃｀Д´)	kaomoji
+(╬ಠ益ಠ)	okoru
+(╬ಠ益ಠ)	ikari
+(╬ಠ益ಠ)	kaomoji
+(#^ω^)	pikipiki
+(#^ω^)	okoru
+(#^ω^)	kaomoji
+ヽ(`Д´)ﾉ	pun
+ヽ(`Д´)ﾉ	okoru
+ヽ(`Д´)ﾉ	kaomoji
+(╯°□°）╯︵ ┻━┻	chabudai
+(╯°□°）╯︵ ┻━┻	kaomoji
+┬─┬ノ( º _ ºノ)	chabudaimodosu
+┬─┬ノ( º _ ºノ)	kaomoji
+(・_・)	jii
+(・_・)	kaomoji
+(¬_¬)	jitome
+(¬_¬)	jii
+(¬_¬)	kaomoji
+(=_=)	jitome
+(=_=)	kaomoji
+(・o・)	e-
+(・o・)	odoroki
+(・o・)	kaomoji
+(°o°)	odoroki
+(°o°)	kaomoji
+Σ(ﾟДﾟ)	gaan
+Σ(ﾟДﾟ)	odoroki
+Σ(ﾟДﾟ)	kaomoji
+(ﾟДﾟ)	ha
+(ﾟДﾟ)	odoroki
+(ﾟДﾟ)	kaomoji
+Σ(・□・;)	gaan
+Σ(・□・;)	kaomoji
+(゜ロ゜)	gaan
+(゜ロ゜)	bikkuri
+(゜ロ゜)	kaomoji
+( ﾟдﾟ)	poka-n
+( ﾟдﾟ)	kaomoji
+(⊙_⊙)	poka-n
+(⊙_⊙)	kaomoji
+(@_@)	guruguru
+(@_@)	me
+(@_@)	kaomoji
+(×_×)	batankyu-
+(×_×)	kaomoji
+(x_x)	batankyu-
+(x_x)	kaomoji
+_(:3」∠)_	daraa
+_(:3」∠)_	gorogoro
+_(:3」∠)_	kaomoji
+(´-ω-`)	fumu
+(´-ω-`)	un
+(´-ω-`)	kaomoji
+(´ー`)	fu-n
+(´ー`)	kaomoji
+(-ω-)	un
+(-ω-)	fumu
+(-ω-)	kaomoji
+(￣ω￣)	fumu
+(￣ω￣)	kaomoji
+m(_ _)m	gomen
+m(_ _)m	moushiwake
+m(_ _)m	sumimasen
+m(_ _)m	kaomoji
+(_ _)	pekori
+(_ _)	ojigi
+(_ _)	kaomoji
+(_ _;)	gomen
+(_ _;)	kaomoji
+orz	orz
+orz	ganku
+orz	shitsui
+orz	kaomoji
+OTL	orz
+OTL	kaomoji
+(o_ _)o	gakku
+(o_ _)o	kaomoji
+(*￣0￣)/	oi-
+(*￣0￣)/	oo-i
+(*￣0￣)/	kaomoji
+(｡･ω･)ﾉﾞ	bai
+(｡･ω･)ﾉﾞ	baibai
+(｡･ω･)ﾉﾞ	kaomoji
+(^_^)/~~	baibai
+(^_^)/~~	bai
+(^_^)/~~	kaomoji
+ヾ(・ω・)ﾉ	baibai
+ヾ(・ω・)ﾉ	kaomoji
+ヾ(＾∇＾)	baibai
+ヾ(＾∇＾)	mata
+ヾ(＾∇＾)	kaomoji
+(・ω・)ノ	ha-i
+(・ω・)ノ	haai
+(・ω・)ノ	kaomoji
+(｀・ω・´)b	gu-
+(｀・ω・´)b	ok
+(｀・ω・´)b	kaomoji
+d(^_^o)	gu-
+d(^_^o)	kaomoji
+b(￣▽￣)d	gu-
+b(￣▽￣)d	kaomoji
+(≡^∇^≡)	neko
+(≡^∇^≡)	nyan
+(≡^∇^≡)	kaomoji
+(=^・^=)	neko
+(=^・^=)	nyan
+(=^・^=)	kaomoji
+(=ﾟωﾟ)ﾉ	nyan
+(=ﾟωﾟ)ﾉ	kaomoji
+ฅ(^・ω・^ฅ)	nyan
+ฅ(^・ω・^ฅ)	neko
+ฅ(^・ω・^ฅ)	kaomoji
+U^ｪ^U	inu
+U^ｪ^U	wan
+U^ｪ^U	kaomoji
+(ᵔᴥᵔ)	kuma
+(ᵔᴥᵔ)	kaomoji
+ʕ•ᴥ•ʔ	kuma
+ʕ•ᴥ•ʔ	kaomoji
+(・(ｪ)・)	kuma
+(・(ｪ)・)	kaomoji
+(｀・ω・)	mu
+(｀・ω・)	kaomoji
+(・Д・)	ha
+(・Д・)	kaomoji
+(ﾉ∀`)	aitata
+(ﾉ∀`)	aichaa
+(ﾉ∀`)	kaomoji
+(ノ∀`)	aitata
+(ノ∀`)	aichaa
+(ノ∀`)	kaomoji
+(ノД`)	shikushiku
+(ノД`)	naku
+(ノД`)	kaomoji
+(つд⊂)	goshigoshi
+(つд⊂)	naku
+(つд⊂)	kaomoji
+(・∀・)ｲｲ!!	ii
+(・∀・)ｲｲ!!	iine
+(・∀・)ｲｲ!!	kaomoji
+( ´∀｀)σ)∀`)	tsuntsun
+( ´∀｀)σ)∀`)	kaomoji
+(´∀`)σ	tsuntsun
+(´∀`)σ	kaomoji
+(*≧∀≦*)	kyaa
+(*≧∀≦*)	kaomoji
+(〃∇〃)	tere
+(〃∇〃)	kaomoji
+(⁄ ⁄•⁄ω⁄•⁄ ⁄)	tere
+(⁄ ⁄•⁄ω⁄•⁄ ⁄)	hazukashii
+(⁄ ⁄•⁄ω⁄•⁄ ⁄)	kaomoji
+¯\_(ツ)_/¯	yareyare
+¯\_(ツ)_/¯	shrug
+¯\_(ツ)_/¯	sorya
+¯\_(ツ)_/¯	kaomoji
+┐(´д`)┌	yareyare
+┐(´д`)┌	kaomoji
+┐(￣ヘ￣)┌	yareyare
+┐(￣ヘ￣)┌	kaomoji
+(´Д`)	haa
+(´Д`)	kaomoji
+(´＿｀)	haa
+(´＿｀)	kaomoji
+(゜∀゜)	ahya
+(゜∀゜)	kaomoji
+( ´_ゝ`)	fu-n
+( ´_ゝ`)	kaomoji
+(　ﾟ∀ﾟ)o彡ﾟ	oppai
+(　ﾟ∀ﾟ)o彡ﾟ	kaomoji
+( ﾟ∀ﾟ)	aha
+( ﾟ∀ﾟ)	kaomoji
+(ʘ‿ʘ)	nikkori
+(ʘ‿ʘ)	kaomoji
+(◕‿◕)	nikkori
+(◕‿◕)	kaomoji
+(^▽^)	nikkori
+(^▽^)	kaomoji
+(*^_^*)	nikkori
+(*^_^*)	tere
+(*^_^*)	kaomoji
+♪(´ε｀ )	rurun
+♪(´ε｀ )	ru-n
+♪(´ε｀ )	kaomoji
+ヽ(♪^∇^*)ﾉ	rurun
+ヽ(♪^∇^*)ﾉ	kaomoji
+ε=ε=ε=┌(;￣◇￣)┘	dasshu
+ε=ε=ε=┌(;￣◇￣)┘	nigeru
+ε=ε=ε=┌(;￣◇￣)┘	kaomoji
+ε=ε=(ノ≧∇≦)ノ	dasshu
+ε=ε=(ノ≧∇≦)ノ	kaomoji
+ε-(´∀｀; )	hottosuru
+ε-(´∀｀; )	hoxtu
+ε-(´∀｀; )	kaomoji
+(´ε｀ )	chu-
+(´ε｀ )	kaomoji
+(*^3^)/~☆	chu-
+(*^3^)/~☆	kaomoji
+(｡♥‿♥｡)	rabu
+(｡♥‿♥｡)	ha-to
+(｡♥‿♥｡)	kaomoji
+(♡˙︶˙♡)	rabu
+(♡˙︶˙♡)	kaomoji
+(✿◠‿◠)	ohana
+(✿◠‿◠)	kaomoji

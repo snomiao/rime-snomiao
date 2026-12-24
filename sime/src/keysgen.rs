@@ -121,24 +121,10 @@ pub fn generate(
     let schema = rime.status().schema_id;
 
     let graphemes: Vec<String> = text.graphemes(true).map(String::from).collect();
-    let mut spans: Vec<(usize, usize)> = vec![];
-    let mut i = 0;
-    while i < graphemes.len() {
-        if !is_ascii_grapheme(&graphemes[i]) {
-            let start = i;
-            while i < graphemes.len() && !is_ascii_grapheme(&graphemes[i]) {
-                i += 1;
-            }
-            spans.push((start, i));
-        } else {
-            i += 1;
-        }
-    }
-
-    let resolver = if spans.is_empty() {
+    let resolver = if graphemes.iter().all(|g| is_ascii_grapheme(g)) {
         None
     } else {
-        let wanted = wanted_substrings(&graphemes, &spans);
+        let wanted = wanted_substrings(&graphemes);
         let info = load_schema_info(&schema, source, shared);
         crate::rime::trace("schema info");
         let files = collect_dict_files(&info.dictionaries, source, shared);
@@ -157,18 +143,25 @@ pub fn generate(
         ascii: bool,
         start: usize,
     }
+    let mixed = resolver.as_ref().map(|r| mixed_entries(&graphemes, rime, r)).unwrap_or_default();
+    let mut mixed_at = mixed.iter().peekable();
     let mut raw_tokens: Vec<RawToken> = vec![];
     let mut pos = 0;
     while pos < graphemes.len() {
-        if is_ascii_grapheme(&graphemes[pos]) {
+        let stop = mixed_at.peek().map(|m| m.0).unwrap_or(graphemes.len());
+        if pos == stop {
+            let &(start, end) = mixed_at.next().unwrap();
+            raw_tokens.push(RawToken { text: graphemes[start..end].concat(), ascii: false, start });
+            pos = end;
+        } else if is_ascii_grapheme(&graphemes[pos]) {
             let start = pos;
-            while pos < graphemes.len() && is_ascii_grapheme(&graphemes[pos]) {
+            while pos < stop && is_ascii_grapheme(&graphemes[pos]) {
                 pos += 1;
             }
             raw_tokens.push(RawToken { text: graphemes[start..pos].concat(), ascii: true, start });
         } else {
             let start = pos;
-            while pos < graphemes.len() && !is_ascii_grapheme(&graphemes[pos]) {
+            while pos < stop && !is_ascii_grapheme(&graphemes[pos]) {
                 pos += 1;
             }
             let span = &graphemes[start..pos];
@@ -1039,19 +1032,50 @@ fn read_import_tables(path: &Path) -> Vec<String> {
     out
 }
 
-fn wanted_substrings(graphemes: &[String], spans: &[(usize, usize)]) -> HashSet<String> {
+/// Every substring (up to MAX_TOKEN_GRAPHEMES) with at least one non-ASCII
+/// grapheme: the non-ASCII runs plus the mixed ones, e.g. kaomoji `(´・ω・`)`.
+fn wanted_substrings(graphemes: &[String]) -> HashSet<String> {
     let mut wanted = HashSet::new();
-    for &(start, end) in spans {
-        let n = end - start;
-        for i in 0..n {
-            let mut s = String::new();
-            for j in i..n.min(i + MAX_TOKEN_GRAPHEMES) {
-                s.push_str(&graphemes[start + j]);
+    for i in 0..graphemes.len() {
+        let mut s = String::new();
+        let mut non_ascii = false;
+        for g in graphemes.iter().skip(i).take(MAX_TOKEN_GRAPHEMES) {
+            s.push_str(g);
+            non_ascii |= !is_ascii_grapheme(g);
+            if non_ascii {
                 wanted.insert(s.clone());
             }
         }
     }
     wanted
+}
+
+/// Dictionary entries mixing ASCII and non-ASCII graphemes (kaomoji,
+/// `Tシャツ`), leftmost-longest and only where they actually type. They are
+/// typed as one token instead of being split at the ASCII boundary.
+fn mixed_entries(graphemes: &[String], rime: &Rime, r: &Resolver) -> Vec<(usize, usize)> {
+    let mut out = vec![];
+    let mut i = 0;
+    while i < graphemes.len() {
+        let n = MAX_TOKEN_GRAPHEMES.min(graphemes.len() - i);
+        let hit = (2..=n).rev().find(|&len| {
+            let span = &graphemes[i..i + len];
+            let ascii = span.iter().filter(|g| is_ascii_grapheme(g)).count();
+            if ascii == 0 || ascii == len {
+                return false;
+            }
+            let tok = span.concat();
+            r.map.contains_key(&tok) && r.can_resolve(rime, &tok)
+        });
+        match hit {
+            Some(len) => {
+                out.push((i, i + len));
+                i += len;
+            }
+            None => i += 1,
+        }
+    }
+    out
 }
 
 fn build_reverse_index(
@@ -1125,6 +1149,16 @@ fn scan_dict_rows(path: &Path, row: &mut dyn FnMut(&str, &str)) -> std::io::Resu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wanted_substrings_include_mixed_but_not_pure_ascii() {
+        let g: Vec<String> = "a(ω)".graphemes(true).map(String::from).collect();
+        let w = wanted_substrings(&g);
+        for s in ["ω", "(ω", "ω)", "(ω)", "a(ω)"] {
+            assert!(w.contains(s), "{s}");
+        }
+        assert!(!w.contains("a") && !w.contains("a(") && !w.contains(")"));
+    }
 
     #[test]
     fn ascii_combo_round_trips_special_keys() {
