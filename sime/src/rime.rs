@@ -3,7 +3,10 @@
 //! librime is loaded with dlopen so one binary works against Squirrel's
 //! bundled dylib, a system librime.so, or Weasel's rime.dll.
 
+use serde_json::{json, Value};
+use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
+use std::rc::Rc;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -209,19 +212,20 @@ pub struct Paths {
     pub log: PathBuf,
 }
 
-pub struct Rime {
+/// librime, loaded and initialised once. Sessions are created on it.
+pub struct Engine {
     _lib: libloading::Library,
     api: &'static RimeApi,
-    session: SessionId,
     pub version: String,
     tmp: Option<PathBuf>,
 }
 
-impl Rime {
+impl Engine {
     /// `learn = false` runs on a throwaway copy of the user dir, so nothing
     /// typed or picked changes future rankings (same keys → same result) and
     /// parallel runs never fight over userdb locks.
     pub fn open(paths: &Paths, verbose: bool, learn: bool) -> Result<Self, String> {
+        trace("open: start");
         let lib = unsafe { libloading::Library::new(&paths.lib) }
             .map_err(|e| format!("cannot load librime at {}: {e}", paths.lib.display()))?;
         let api: &'static RimeApi = unsafe {
@@ -238,11 +242,13 @@ impl Rime {
             return Err(format!("librime too old (api size {} < {need}); need ≥ 1.11", api.data_size));
         }
 
+        trace("dlopen");
         prepare_user_dir(&paths.source, &paths.user)?;
         fs::create_dir_all(&paths.log).ok();
         let tmp = if learn { None } else { Some(scratch_user_dir(&paths.user)?) };
         let user_dir = tmp.clone().unwrap_or_else(|| paths.user.clone());
 
+        trace("user dirs");
         let c = |p: &Path| CString::new(p.to_string_lossy().as_bytes()).unwrap();
         let shared = c(&paths.shared);
         let user = c(&user_dir);
@@ -273,27 +279,40 @@ impl Rime {
         let _quiet = if verbose { None } else { QuietStderr::new() };
         unsafe {
             (api.setup)(&mut traits);
+            trace("setup");
             (api.initialize)(&mut traits);
+            trace("initialize");
             if (api.start_maintenance)(0) != 0 {
                 drop(_quiet);
                 // scratch dirs always look "modified" to rime; that redeploy is
                 // cheap (tables are prebuilt), so only announce real ones
                 if tmp.is_none() || verbose { eprintln!("sime: deploying Rime data into {} (first run or config changed)…", paths.user.display()); }
                 (api.join_maintenance_thread)();
+                trace("maintenance");
 
             }
         }
-        let session = unsafe { (api.create_session)() };
-        if session == 0 {
-            return Err("failed to create rime session".into());
-        }
         let version = cstr(unsafe { (api.get_version)() });
-        Ok(Rime { _lib: lib, api, session, version, tmp })
+        Ok(Engine { _lib: lib, api, version, tmp })
     }
 
-    pub fn select_schema(&self, id: &str) -> bool {
-        let id = CString::new(id).unwrap();
-        unsafe { (self.api.select_schema)(self.session, id.as_ptr()) != 0 }
+    /// Keep the scratch dir looking fresh so other runs' sweeps leave it be.
+    pub fn touch(&self) {
+        if let Some(t) = &self.tmp {
+            if let Ok(f) = fs::File::open(t) {
+                f.set_modified(std::time::SystemTime::now()).ok();
+            }
+        }
+    }
+
+    fn create_session(&self) -> Result<SessionId, String> {
+        let s = unsafe { (self.api.create_session)() };
+        trace("create_session");
+        if s == 0 {
+            Err("failed to create rime session".into())
+        } else {
+            Ok(s)
+        }
     }
 
     pub fn schemas(&self) -> Vec<(String, String)> {
@@ -310,59 +329,219 @@ impl Rime {
         }
         out
     }
+}
+
+impl Drop for Engine {
+    fn drop(&mut self) {
+        unsafe { (self.api.finalize)() };
+        if let Some(t) = &self.tmp {
+            remove_scratch(t);
+        }
+    }
+}
+
+/// One Rime session: either on an engine in this process, or in the
+/// `sime daemon` (same calls, forwarded over its socket).
+pub struct Rime {
+    backend: Backend,
+    pub version: String,
+}
+
+enum Backend {
+    Local { engine: Rc<Engine>, session: Cell<SessionId> },
+    #[cfg(unix)]
+    Remote(RefCell<crate::daemon::Conn>),
+}
+
+macro_rules! dispatch {
+    ($self:ident, |$api:ident, $s:ident| $local:expr, |$c:ident| $remote:expr) => {
+        match &$self.backend {
+            Backend::Local { engine, session } => {
+                let $api: &RimeApi = engine.api;
+                let $s = session.get();
+                $local
+            }
+            #[cfg(unix)]
+            Backend::Remote(conn) => {
+                let mut $c = conn.borrow_mut();
+                $remote
+            }
+        }
+    };
+}
+
+impl Rime {
+    /// A session on a fresh engine in this process.
+    pub fn open(paths: &Paths, verbose: bool, learn: bool) -> Result<Self, String> {
+        Rime::on(Rc::new(Engine::open(paths, verbose, learn)?))
+    }
+
+    /// A new session on an existing engine.
+    pub fn on(engine: Rc<Engine>) -> Result<Self, String> {
+        let s = engine.create_session()?;
+        let version = engine.version.clone();
+        Ok(Rime { backend: Backend::Local { engine, session: Cell::new(s) }, version })
+    }
+
+    #[cfg(unix)]
+    pub fn remote(conn: crate::daemon::Conn, version: String) -> Self {
+        Rime { backend: Backend::Remote(RefCell::new(conn)), version }
+    }
+
+    pub fn is_remote(&self) -> bool {
+        !matches!(self.backend, Backend::Local { .. })
+    }
+
+    /// Replace the session with a brand-new one, as a fresh `open` would give
+    /// (default schema, default options, nothing composing), without paying
+    /// for librime's setup again. With learning off nothing carries over.
+    pub fn new_session(&mut self) -> Result<(), String> {
+        match &self.backend {
+            Backend::Local { engine, session } => {
+                unsafe { (engine.api.destroy_session)(session.get()) };
+                session.set(0);
+                session.set(engine.create_session()?);
+                Ok(())
+            }
+            #[cfg(unix)]
+            Backend::Remote(conn) => conn.borrow_mut().unit("new_session", json!({})),
+        }
+    }
+
+    pub fn select_schema(&self, id: &str) -> bool {
+        let ok = dispatch!(self, |api, s| {
+            let id = CString::new(id).unwrap();
+            unsafe { (api.select_schema)(s, id.as_ptr()) != 0 }
+        }, |c| c.get("select_schema", json!({"id": id})).as_bool().unwrap_or(false));
+        trace("select_schema");
+        ok
+    }
+
+    pub fn schemas(&self) -> Vec<(String, String)> {
+        match &self.backend {
+            Backend::Local { engine, .. } => engine.schemas(),
+            #[cfg(unix)]
+            Backend::Remote(conn) => serde_json::from_value(conn.borrow_mut().get("schemas", json!({}))).unwrap_or_default(),
+        }
+    }
 
     pub fn clear(&self) {
-        api_clear(self.api, self.session)
+        dispatch!(self, |api, s| api_clear(api, s), |c| { c.get("clear", json!({})); })
     }
 
     pub fn process_key(&self, keysym: i32, mask: i32) -> bool {
-        api_process_key(self.api, self.session, keysym, mask)
+        dispatch!(self, |api, s| api_process_key(api, s, keysym, mask),
+            |c| c.get("process_key", json!({"sym": keysym, "mask": mask})).as_bool().unwrap_or(false))
     }
 
     pub fn input(&self) -> String {
-        api_input(self.api, self.session)
+        dispatch!(self, |api, s| api_input(api, s), |c| c.get("input", json!({})).as_str().unwrap_or("").to_string())
     }
 
     pub fn take_commit(&self) -> Option<String> {
-        api_take_commit(self.api, self.session)
+        dispatch!(self, |api, s| api_take_commit(api, s), |c| c.get("take_commit", json!({})).as_str().map(String::from))
     }
 
     pub fn context(&self) -> Context {
-        api_context(self.api, self.session)
+        dispatch!(self, |api, s| api_context(api, s), |c| Context::from_json(&c.get("context", json!({}))))
     }
 
     pub fn status(&self) -> Status {
-        api_status(self.api, self.session)
+        dispatch!(self, |api, s| api_status(api, s), |c| Status::from_json(&c.get("status", json!({}))))
     }
 
     pub fn get_option(&self, name: &str) -> bool {
-        let n = CString::new(name).unwrap();
-        unsafe { (self.api.get_option)(self.session, n.as_ptr()) != 0 }
+        dispatch!(self, |api, s| {
+            let n = CString::new(name).unwrap();
+            unsafe { (api.get_option)(s, n.as_ptr()) != 0 }
+        }, |c| c.get("get_option", json!({"name": name})).as_bool().unwrap_or(false))
     }
 
     pub fn set_option(&self, name: &str, v: bool) {
-        api_set_option(self.api, self.session, name, v)
+        dispatch!(self, |api, s| api_set_option(api, s, name, v), |c| { c.get("set_option", json!({"name": name, "v": v})); })
     }
 
     /// All candidates of the current composition (across pages), up to `limit`.
     pub fn candidates(&self, limit: usize) -> Vec<Candidate> {
-        api_candidates(self.api, self.session, limit)
+        dispatch!(self, |api, s| api_candidates(api, s, limit), |c| {
+            let v = c.get("candidates", json!({"limit": limit}));
+            v.as_array().into_iter().flatten().map(Candidate::from_json).collect()
+        })
     }
 
     /// Select by absolute index (0-based) in the current candidate list.
     pub fn select(&self, index: usize) -> bool {
-        unsafe { (self.api.select_candidate)(self.session, index) != 0 }
+        dispatch!(self, |api, s| unsafe { (api.select_candidate)(s, index) != 0 },
+            |c| c.get("select", json!({"index": index})).as_bool().unwrap_or(false))
+    }
+
+    /// Type a batch of keys in one round trip (daemon only): `text` in, `text` out.
+    #[cfg(unix)]
+    pub fn remote_type(&self, keys: &[(i32, i32)], text: &str) -> Option<String> {
+        match &self.backend {
+            Backend::Remote(conn) => {
+                let v = conn.borrow_mut().get("type", json!({"keys": keys, "text": text}));
+                Some(v.as_str().unwrap_or("").to_string())
+            }
+            _ => None,
+        }
     }
 }
 
 impl Drop for Rime {
     fn drop(&mut self) {
-        unsafe {
-            (self.api.destroy_session)(self.session);
-            (self.api.finalize)();
+        if let Backend::Local { engine, session } = &self.backend {
+            if session.get() != 0 {
+                unsafe { (engine.api.destroy_session)(session.get()) };
+            }
         }
-        if let Some(t) = &self.tmp {
-            fs::remove_dir_all(t).ok();
+    }
+}
+
+impl Candidate {
+    pub fn json(&self) -> Value {
+        json!([self.text, self.comment])
+    }
+    pub fn from_json(v: &Value) -> Candidate {
+        Candidate { text: v[0].as_str().unwrap_or("").into(), comment: v[1].as_str().unwrap_or("").into() }
+    }
+}
+
+impl Context {
+    pub fn json(&self) -> Value {
+        json!({
+            "preedit": self.preedit, "cursor": self.cursor,
+            "candidates": self.candidates.iter().map(Candidate::json).collect::<Vec<_>>(),
+            "labels": self.labels, "page_no": self.page_no, "page_size": self.page_size,
+            "is_last_page": self.is_last_page, "highlighted": self.highlighted,
+        })
+    }
+    pub fn from_json(v: &Value) -> Context {
+        let n = |k: &str| v[k].as_u64().unwrap_or(0) as usize;
+        Context {
+            preedit: v["preedit"].as_str().unwrap_or("").into(),
+            cursor: n("cursor"),
+            candidates: v["candidates"].as_array().into_iter().flatten().map(Candidate::from_json).collect(),
+            labels: serde_json::from_value(v["labels"].clone()).unwrap_or_default(),
+            page_no: n("page_no"),
+            page_size: n("page_size"),
+            is_last_page: v["is_last_page"].as_bool().unwrap_or(false),
+            highlighted: n("highlighted"),
+        }
+    }
+}
+
+impl Status {
+    pub fn json(&self) -> Value {
+        json!({"schema_id": self.schema_id, "schema_name": self.schema_name,
+               "is_composing": self.is_composing, "is_ascii_mode": self.is_ascii_mode})
+    }
+    pub fn from_json(v: &Value) -> Status {
+        Status {
+            schema_id: v["schema_id"].as_str().unwrap_or("").into(),
+            schema_name: v["schema_name"].as_str().unwrap_or("").into(),
+            is_composing: v["is_composing"].as_bool().unwrap_or(false),
+            is_ascii_mode: v["is_ascii_mode"].as_bool().unwrap_or(false),
         }
     }
 }
@@ -459,6 +638,17 @@ fn api_candidates(api: &RimeApi, session: SessionId, limit: usize) -> Vec<Candid
 
 /// A per-process user dir: links to everything in `user` except the userdbs,
 /// with private copies of the files rime rewrites. Stale ones are swept.
+/// `SIME_TRACE=1`: print elapsed milliseconds per step to stderr.
+pub fn trace(step: &str) {
+    use std::sync::OnceLock;
+    use std::time::Instant;
+    static START: OnceLock<Option<Instant>> = OnceLock::new();
+    let start = START.get_or_init(|| std::env::var_os("SIME_TRACE").map(|_| Instant::now()));
+    if let Some(t) = start {
+        eprintln!("sime trace {:>7.1} ms  {step}", t.elapsed().as_secs_f64() * 1e3);
+    }
+}
+
 fn scratch_user_dir(user: &Path) -> Result<PathBuf, String> {
     let root = user.with_file_name("scratch");
     fs::create_dir_all(&root).map_err(|e| format!("create {}: {e}", root.display()))?;
@@ -466,7 +656,7 @@ fn scratch_user_dir(user: &Path) -> Result<PathBuf, String> {
         for e in rd.flatten() {
             let old = e.metadata().ok().and_then(|m| m.modified().ok()).and_then(|t| t.elapsed().ok());
             if old.is_some_and(|d| d.as_secs() > 3600) {
-                fs::remove_dir_all(e.path()).ok();
+                remove_scratch(&e.path());
             }
         }
     }
@@ -487,7 +677,7 @@ fn scratch_user_dir(user: &Path) -> Result<PathBuf, String> {
         }
     }
     // Rime also learns *within* a session (a pick re-ranks the next lookup),
-    // so a fresh userdb isn't enough for "same keys → same text". A plain file
+    // so a fresh userdb isn't enough for "same keys → same text". A blocker
     // where each <name>.userdb directory would go makes it fail to open; the
     // translators then run on their dictionaries alone.
     let mut names: Vec<String> = vec![];
@@ -502,10 +692,55 @@ fn scratch_user_dir(user: &Path) -> Result<PathBuf, String> {
     for base in names {
         let p = dir.join(format!("{base}.userdb"));
         if !p.exists() {
-            fs::write(&p, b"sime: user dictionary disabled (learning is off)\n").ok();
+            block_userdb(&p);
         }
     }
+    // recovery "removes" a db by renaming it to <name>.userdb.old, which only
+    // needs write access to this dir, so the dir itself is read-only too
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o555)).ok();
+    }
     Ok(dir)
+}
+
+/// When a userdb fails to open, librime schedules a recovery task that moves
+/// whatever is at the path aside and recreates the db in the background,
+/// after which learning is back on. A read-only directory holding a file, in
+/// a read-only scratch dir, survives that: leveldb can't create its LOCK
+/// file, and the move fails.
+#[cfg(unix)]
+fn block_userdb(p: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    if fs::create_dir(p).is_ok() {
+        fs::write(p.join("sime-learning-off"), b"sime: user dictionary disabled (learning is off)\n").ok();
+        fs::set_permissions(p, fs::Permissions::from_mode(0o555)).ok();
+    }
+}
+
+#[cfg(not(unix))]
+fn block_userdb(p: &Path) {
+    // best effort: a plain file makes the db fail to open (recovery may undo it)
+    fs::write(p, b"sime: user dictionary disabled (learning is off)\n").ok();
+}
+
+/// Remove a scratch dir, making the read-only userdb blockers writable first.
+fn remove_scratch(dir: &Path) {
+    #[cfg(unix)]
+    if let Ok(rd) = {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(dir, fs::Permissions::from_mode(0o755)).ok();
+        fs::read_dir(dir)
+    } {
+        use std::os::unix::fs::PermissionsExt;
+        for e in rd.flatten() {
+            if e.file_type().is_ok_and(|t| t.is_dir()) {
+                fs::set_permissions(e.path(), fs::Permissions::from_mode(0o755)).ok();
+            }
+        }
+    }
+    fs::remove_dir_all(dir).ok();
 }
 
 /// sime keeps its own user data dir so it never fights the running IME over

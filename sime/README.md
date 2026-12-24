@@ -36,6 +36,23 @@ wqvb1{space}2026         → 你好 2026   (digits are literal once nothing is c
 
 Learning is **off** by default. Every run starts from a throwaway user dir with the user dictionaries disabled. Rime would otherwise re-rank candidates even *within* one run, so repeating `smiling9` could give 🙂 and then 😂. This way the same keys always give the same text and parallel runs don't clash. `--learn` turns it back on; `tui` always learns.
 
+## Speed: the daemon
+
+Starting librime takes ~0.4 s, so the first `sime` call starts a background
+`sime daemon` that keeps one engine warm, and later calls use it over a unix
+socket (`~/.local/share/sime/daemon/`, private to you). A warm `hint` takes
+~20 ms. Every call still gets a brand-new session with learning off, so
+results are the same as without the daemon.
+
+- It exits after 5 minutes without calls (`SIME_DAEMON_IDLE=<seconds>`).
+- Rebuilding sime, or editing/redeploying the Rime config, makes the next
+  call start a fresh daemon; the old one finishes its sessions and exits.
+- `sime daemon status` / `sime daemon stop`; `--no-daemon` (or
+  `SIME_NO_DAEMON=1`) runs in-process. `--learn`, `--verbose`, `tui` and
+  `doctor` always run in-process.
+- `SIME_TRACE=1` prints where a call spends its time.
+- Unix only; on Windows every call runs in-process.
+
 ## Generating keys: `sime keys`
 
 > An automation companion for tools that need deterministic, IME-normalised

@@ -1,4 +1,6 @@
 mod check;
+#[cfg(unix)]
+mod daemon;
 mod dictindex;
 mod draft;
 mod keys;
@@ -39,6 +41,9 @@ struct Cli {
     /// the same result; `tui` always learns)
     #[arg(long, global = true)]
     learn: bool,
+    /// Don't use (or start) the background `sime daemon`
+    #[arg(long, global = true, env = "SIME_NO_DAEMON")]
+    no_daemon: bool,
     #[command(subcommand)]
     cmd: Cmd,
 }
@@ -98,6 +103,21 @@ enum Cmd {
     Schemas,
     /// Show which librime / dirs sime uses, and (re)deploy if needed
     Doctor,
+    /// The background engine that makes calls fast (started on demand,
+    /// exits after SIME_DAEMON_IDLE seconds idle, default 300)
+    #[command(subcommand)]
+    Daemon(DaemonCmd),
+}
+
+#[derive(Subcommand)]
+enum DaemonCmd {
+    /// Is it running?
+    Status,
+    /// Stop it (the next call starts a fresh one)
+    Stop,
+    /// Run in the foreground (what on-demand start runs)
+    #[command(hide = true)]
+    Run,
 }
 
 #[derive(Subcommand)]
@@ -145,6 +165,7 @@ enum DraftCmd {
 }
 
 fn main() -> ExitCode {
+    rime::trace("main");
     let cli = Cli::parse();
     match run(cli) {
         Ok(code) => code,
@@ -156,6 +177,9 @@ fn main() -> ExitCode {
 }
 
 fn run(cli: Cli) -> Result<ExitCode, String> {
+    if let Cmd::Daemon(dc) = &cli.cmd {
+        return run_daemon(&cli, dc);
+    }
     if let Cmd::Check { text, json } = &cli.cmd {
         return run_check(&cli, text, *json);
     }
@@ -199,7 +223,8 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
     }
     let paths = resolve_paths(&cli)?;
     let learn = cli.learn || matches!(cli.cmd, Cmd::Tui);
-    let rime = Rime::open(&paths, cli.verbose, learn)?;
+    let local = learn || matches!(cli.cmd, Cmd::Doctor);
+    let rime = open_rime(&cli, &paths, local)?;
     if let Some(s) = &schema {
         if !rime.select_schema(s) {
             return Err(format!("unknown schema '{s}' (see `sime schemas`)"));
@@ -211,7 +236,7 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
         Cmd::Pick { input, n } => pick(&rime, &input, &n),
         Cmd::Check { .. } => unreachable!(),
         Cmd::Draft(dc) => run_draft(&rime, draft_ref.expect("draft opened above"), dc),
-        Cmd::Keys { .. } => unreachable!(),
+        Cmd::Keys { .. } | Cmd::Daemon(_) => unreachable!(),
         Cmd::Schemas => {
             let cur = rime.status().schema_id;
             for (id, name) in rime.schemas() {
@@ -227,6 +252,11 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
             println!("user      {}", paths.user.display());
             println!("logs      {}", paths.log.display());
             println!("schema    {} ({})", st.schema_id, st.schema_name);
+            #[cfg(unix)]
+            match daemon::status(&paths) {
+                Some(h) => println!("daemon    running (pid {}, exits after {}s idle)", h["pid"], h["idle_secs"]),
+                None => println!("daemon    not running (starts on the next call)"),
+            }
             Ok(ExitCode::SUCCESS)
         }
     }
@@ -373,6 +403,54 @@ fn home() -> PathBuf {
 
 fn first_existing(cands: impl IntoIterator<Item = PathBuf>) -> Option<PathBuf> {
     cands.into_iter().find(|p| p.exists())
+}
+
+/// A session on the daemon when possible (fast), else on a local engine.
+/// Learning, --verbose and doctor always run locally.
+fn open_rime(cli: &Cli, paths: &Paths, local: bool) -> Result<Rime, String> {
+    #[cfg(unix)]
+    if !local && !cli.learn && !cli.verbose && !cli.no_daemon {
+        if let Some(r) = daemon::connect(paths) {
+            rime::trace("daemon session");
+            return Ok(r);
+        }
+    }
+    Rime::open(paths, cli.verbose, cli.learn || matches!(cli.cmd, Cmd::Tui))
+}
+
+#[cfg(unix)]
+fn run_daemon(cli: &Cli, dc: &DaemonCmd) -> Result<ExitCode, String> {
+    let paths = resolve_paths(cli)?;
+    match dc {
+        DaemonCmd::Run => daemon::run(&paths),
+        DaemonCmd::Status => match daemon::status(&paths) {
+            Some(h) => {
+                let up = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs())
+                    .unwrap_or(0)
+                    .saturating_sub(h["started"].as_u64().unwrap_or(0));
+                println!(
+                    "running  pid {}, up {up}s, exits after {}s idle\nsocket   {}",
+                    h["pid"], h["idle_secs"], h["socket"].as_str().unwrap_or("")
+                );
+                Ok(ExitCode::SUCCESS)
+            }
+            None => {
+                println!("not running (the next sime call starts it)");
+                Ok(ExitCode::from(1))
+            }
+        },
+        DaemonCmd::Stop => {
+            println!("{}", if daemon::stop(&paths) { "stopped" } else { "not running" });
+            Ok(ExitCode::SUCCESS)
+        }
+    }
+}
+
+#[cfg(not(unix))]
+fn run_daemon(_cli: &Cli, _dc: &DaemonCmd) -> Result<ExitCode, String> {
+    Err("sime daemon is unix-only for now".into())
 }
 
 fn resolve_paths(cli: &Cli) -> Result<Paths, String> {
@@ -534,19 +612,18 @@ fn run_keys_inner(
         }
     }
     let paths = resolve_paths(cli).map_err(e3)?;
-    let open = |schema: Option<&str>| -> Result<Rime, String> {
-        let rime = Rime::open(&paths, cli.verbose, false)?;
-        if let Some(s) = schema {
-            if !rime.select_schema(s) {
-                return Err(format!("unknown schema '{s}' (see `sime schemas`)"));
-            }
+    let select = |rime: &Rime, schema: Option<&str>| -> Result<(), String> {
+        match schema {
+            Some(s) if !rime.select_schema(s) => Err(format!("unknown schema '{s}' (see `sime schemas`)")),
+            _ => Ok(()),
         }
-        Ok(rime)
     };
-
-    let plan = open(cli.schema.as_deref()).map_err(e3)?;
-    let schema = plan.status().schema_id;
-    let gen = match keysgen::generate(&plan, &raw, &paths.source, &paths.shared, &data_dir()) {
+    // One librime instance; each check below gets a brand-new session on it,
+    // which behaves like a fresh process because learning is off.
+    let mut rime = open_rime(cli, &paths, false).map_err(e3)?;
+    select(&rime, cli.schema.as_deref()).map_err(e3)?;
+    let schema = rime.status().schema_id;
+    let gen = match keysgen::generate(&rime, &raw, &paths.source, &paths.shared, &data_dir()) {
         Ok(g) => g,
         Err(keysgen::GenError::Fatal(e)) => return Err((3, e)),
         Err(keysgen::GenError::Untypable { text, message, issues }) => {
@@ -560,22 +637,23 @@ fn run_keys_inner(
             return Ok(ExitCode::from(1));
         }
     };
-    drop(plan);
 
-    {
-        let verify = open(Some(&gen.schema)).map_err(e3)?;
-        if !keysgen::verify(&verify, &gen.keys, &gen.text) {
-            return Err((2, format!("keys '{}' did not replay to the requested text", gen.keys)));
-        }
+    rime.new_session().map_err(e3)?;
+    select(&rime, Some(&gen.schema)).map_err(e3)?;
+    rime::trace("generate");
+    if !keysgen::verify(&rime, &gen.keys, &gen.text) {
+        return Err((2, format!("keys '{}' did not replay to the requested text", gen.keys)));
     }
+    rime::trace("verify");
 
     if let Some(name) = draft_name {
         let d = draft::Draft::at(&drafts, name).map_err(e3)?;
         d.create(Some(&gen.schema), force).map_err(e3)?;
         let chunks: Vec<String> = gen.tokens.iter().map(|t| t.combo.clone()).collect();
         d.set_chunks(&chunks).map_err(e3)?;
-        let rerun = open(Some(&gen.schema)).map_err(e3)?;
-        let v = d.replay(&rerun).map_err(e3)?;
+        rime.new_session().map_err(e3)?;
+        select(&rime, Some(&gen.schema)).map_err(e3)?;
+        let v = d.replay(&rime).map_err(e3)?;
         if v.text != gen.text || v.composing {
             return Err((2, format!("draft '{name}' did not replay to the requested text")));
         }

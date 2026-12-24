@@ -119,6 +119,15 @@ pub fn parse(seq: &str) -> Result<Vec<Key>, String> {
 
 /// Send keys to rime, applying commits and unhandled keys to `text`.
 pub fn type_keys(rime: &Rime, keys: &[Key], text: &mut String) {
+    // through the daemon: the same loop runs there, in one round trip
+    #[cfg(unix)]
+    if rime.is_remote() {
+        let ks: Vec<(i32, i32)> = keys.iter().map(|k| (k.sym, k.mask)).collect();
+        if let Some(t) = rime.remote_type(&ks, text) {
+            *text = t;
+        }
+        return;
+    }
     for k in keys {
         let composing = rime.status().is_composing;
         let handled = rime.process_key(k.sym, k.mask);

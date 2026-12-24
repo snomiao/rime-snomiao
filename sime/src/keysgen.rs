@@ -109,6 +109,7 @@ pub fn generate(
     cache_dir: &Path,
 ) -> Result<Generated, GenError> {
     let cs = check::Charset::load(source, cache_dir).map_err(GenError::fatal)?;
+    crate::rime::trace("charset");
     let (text, precheck) = check::check(raw, &cs);
     if !precheck.is_empty() {
         return Err(GenError::Untypable {
@@ -139,8 +140,11 @@ pub fn generate(
     } else {
         let wanted = wanted_substrings(&graphemes, &spans);
         let info = load_schema_info(&schema, source, shared);
+        crate::rime::trace("schema info");
         let files = collect_dict_files(&info.dictionaries, source, shared);
+        crate::rime::trace("dict files");
         let map = build_reverse_index(&files, &wanted, cache_dir, &schema).map_err(GenError::fatal)?;
+        crate::rime::trace("index lookup");
         Some(Resolver {
             map,
             prefixes: info.prefixes,
@@ -174,6 +178,7 @@ pub fn generate(
         }
     }
 
+    crate::rime::trace("segment");
     rime.set_option("ascii_mode", false);
     rime.clear();
     rime.take_commit();
