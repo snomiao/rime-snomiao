@@ -18,6 +18,8 @@ schema:
     - sno_emoji
     # 顔文字 (codes that aren't romaji words, e.g. orz)
     - sno_kaomoji_exact
+    # 口语 (是的捏…)
+    - sno_zh_kouyu
     # 五筆
     - sno_wubi
     - sno_wubi_kanji
@@ -65,6 +67,7 @@ engine:
     - affix_segmentor@japanese_lookup
     - affix_segmentor@sno_emoji_lookup
     - affix_segmentor@sno_kaomoji_exact_lookup
+    - affix_segmentor@sno_zh_kouyu_lookup
     - affix_segmentor@sno_wubi_kanji_lookup
     - affix_segmentor@sno_wubi_lookup
     - affix_segmentor@japanese_pinyin_lookup
@@ -81,6 +84,7 @@ engine:
     - table_translator@japanese_lookup
     - table_translator@sno_emoji_lookup
     - table_translator@sno_kaomoji_exact_lookup
+    - table_translator@sno_zh_kouyu_lookup
     - table_translator@sno_wubi_kanji_lookup
     - table_translator@sno_wubi_lookup
     - script_translator@japanese_pinyin_lookup
@@ -107,6 +111,7 @@ abc_segmentor:
     - japanese_lookup
     - sno_emoji_lookup
     - sno_kaomoji_exact_lookup
+    - sno_zh_kouyu_lookup
     - sno_wubi_kanji_lookup
     - sno_wubi_lookup
     - japanese_pinyin_lookup
@@ -199,6 +204,15 @@ sno_wubi_lookup:
 sno_kaomoji_exact_lookup:
   tag: sno_kaomoji_exact_lookup
   dictionary: sno_kaomoji_exact
+  enable_completion: false
+  enable_sentence: false
+  enable_user_dict: false
+  initial_quality: 2
+
+# spoken phrases typed as joined pinyin (shidenie → 是的捏); see sno_zh_kouyu.dict.yaml
+sno_zh_kouyu_lookup:
+  tag: sno_zh_kouyu_lookup
+  dictionary: sno_zh_kouyu
   enable_completion: false
   enable_sentence: false
   enable_user_dict: false

@@ -1,0 +1,31 @@
+# Rime schema
+# encoding: utf-8
+#
+# Only here so the deployer builds sno_zh_kouyu.dict.yaml for the
+# sno_zh_kouyu_lookup translator in sno_jpn_wubi86_eng.
+
+schema:
+  schema_id: sno_zh_kouyu
+  name: "SNO_ZH_KOUYU 口语"
+  version: "1.0.0"
+  author:
+    - snomiao <snomiao@gmail.com>
+
+engine:
+  processors:
+    - speller
+    - selector
+    - express_editor
+  segmentors:
+    - abc_segmentor
+    - fallback_segmentor
+  translators:
+    - table_translator
+
+speller:
+  alphabet: zyxwvutsrqponmlkjihgfedcba-
+
+translator:
+  dictionary: sno_zh_kouyu
+  enable_completion: false
+  enable_user_dict: false
