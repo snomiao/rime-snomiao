@@ -9,3 +9,5 @@ Rime/user.yaml
 Rime/*.userdb
 /*.tgz
 /weasel-*.exe
+# sime (rust cli)
+sime/target

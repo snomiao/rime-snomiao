@@ -40,9 +40,9 @@ switches:
   # - name: zhjp_translate_suggestion
   #   reset: 1
   #   states: [原文, 辞書]
-  # - name: sno_emoji_lookup
-  #   reset: 1
-  #   states: ["🈚️️\uFE0E", "🈶️️\uFE0F"]
+  - name: zh_emoji_suggestion
+    reset: 1
+    states: ["🈚️\uFE0E", "🈶️\uFE0F"]
 
 engine:
   processors:
@@ -89,6 +89,7 @@ engine:
     - simplifier@zhjp_translate_suggestion
     - simplifier@jpzh_translate_suggestion
     - simplifier@zh_emoji_suggestion
+    - lua_filter@llm_filter
     - uniquifier
     - reverse_lookup_filter@sno_emoji_lookup
     - reverse_lookup_filter@japanese_reverse_lookup
