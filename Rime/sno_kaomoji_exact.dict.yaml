@@ -1,0 +1,15 @@
+# encoding: utf-8
+#
+# Kaomoji whose names aren't romaji words, e.g. `orz`. In japanese.kaomoji
+# they would rank below japanese_pinyin's abbreviation guesses (o+r+z →
+# オリザ…), so this table gets its own translator with a higher quality.
+# Only add codes that no real word uses, or they will push that word down.
+
+---
+name: sno_kaomoji_exact
+version: "1.0.0"
+sort: original
+...
+
+orz	orz
+OTL	orz

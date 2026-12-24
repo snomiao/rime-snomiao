@@ -16,6 +16,8 @@ schema:
     - japanese_pinyin
     # emoji輸入
     - sno_emoji
+    # 顔文字 (codes that aren't romaji words, e.g. orz)
+    - sno_kaomoji_exact
     # 五筆
     - sno_wubi
     - sno_wubi_kanji
@@ -62,6 +64,7 @@ engine:
     # - affix_segmentor@translate_en2zh_lookup
     - affix_segmentor@japanese_lookup
     - affix_segmentor@sno_emoji_lookup
+    - affix_segmentor@sno_kaomoji_exact_lookup
     - affix_segmentor@sno_wubi_kanji_lookup
     - affix_segmentor@sno_wubi_lookup
     - affix_segmentor@japanese_pinyin_lookup
@@ -77,6 +80,7 @@ engine:
     # - table_translator@translate_en2zh_lookup
     - table_translator@japanese_lookup
     - table_translator@sno_emoji_lookup
+    - table_translator@sno_kaomoji_exact_lookup
     - table_translator@sno_wubi_kanji_lookup
     - table_translator@sno_wubi_lookup
     - script_translator@japanese_pinyin_lookup
@@ -102,6 +106,7 @@ abc_segmentor:
     # - translate_en2zh_lookup
     - japanese_lookup
     - sno_emoji_lookup
+    - sno_kaomoji_exact_lookup
     - sno_wubi_kanji_lookup
     - sno_wubi_lookup
     - japanese_pinyin_lookup
@@ -189,6 +194,15 @@ sno_wubi_lookup:
   suffix: "`"
   tips: 〔五筆汉字〕
   comment_format: []
+
+# kaomoji named by non-romaji codes (orz); see sno_kaomoji_exact.dict.yaml
+sno_kaomoji_exact_lookup:
+  tag: sno_kaomoji_exact_lookup
+  dictionary: sno_kaomoji_exact
+  enable_completion: false
+  enable_sentence: false
+  enable_user_dict: false
+  initial_quality: 2
 
 sno_emoji_lookup:
   tag: sno_emoji_lookup
