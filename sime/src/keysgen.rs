@@ -394,6 +394,11 @@ impl Resolver {
         let variants = code_variants(&entries, &self.prefixes, &self.suffixes);
         let mut best: Option<(usize, Variant, usize)> = None;
         for v in variants.iter().take(64) {
+            // a pick needs at least one more key, so once a variant's code is
+            // as long as the best combo so far it can't produce a shorter one
+            if best.as_ref().is_some_and(|(l, _, _)| v.seq.chars().count() >= *l) {
+                continue;
+            }
             let Ok((out, composing, ctx)) = cli_probe(rime, &v.seq) else {
                 rime.clear();
                 continue;
