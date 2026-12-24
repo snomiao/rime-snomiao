@@ -5,8 +5,12 @@
 local MODEL = os.getenv("RIME_LLM_MODEL") or "qwen3.8:27b"
 local MIN_LEN = 4
 local CACHE = (os.getenv("HOME") or "") .. "/Library/Caches/rime-snomiao-llm"
+-- RIME_LLM_OFF=1 (anything but empty or "0") turns the filter into a
+-- pass-through: no shell spawns, no 🤖 candidate. sime sets it by default.
+local OFF_ENV = os.getenv("RIME_LLM_OFF")
+local OFF = OFF_ENV ~= nil and OFF_ENV ~= "" and OFF_ENV ~= "0"
 
-os.execute("mkdir -p '" .. CACHE .. "'")
+if not OFF then os.execute("mkdir -p '" .. CACHE .. "'") end
 
 local function read(path)
   local f = io.open(path, "r")
@@ -36,6 +40,10 @@ end
 
 local M = {}
 function M.func(input, env)
+  if OFF then
+    for cand in input:iter() do yield(cand) end
+    return
+  end
   local preedit = env.engine.context.input or ""
   local key = preedit:match("^[a-z']+$") and #preedit >= MIN_LEN and preedit:gsub("'", "_") or nil
   local llm

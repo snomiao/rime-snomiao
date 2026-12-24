@@ -138,7 +138,7 @@ Overrides: `--librime`, `--shared-dir`, `--rime-dir` (the config dir to mirror, 
 Notes
 - Input goes through rime as key presses, so processors and lua see it exactly as if you typed it. Anything committed mid-input (space, auto-commit) is reported as `committed`.
 - With `--learn`, picks teach sime's own userdb, which is separate from your IME's.
-- Your schema's lua runs on every replay too, including any filters that start background jobs (for example an LLM candidate filter).
+- Your schema's lua runs on every replay too. sime sets `RIME_LLM_OFF=1`, which turns rime-snomiao's LLM candidate filter into a pass-through (no background Ollama jobs, no 🤖 candidates, results that don't drift with its cache). `RIME_LLM_OFF=0 sime …` keeps it on.
 - Compiled tables are reused from `<rime-dir>/build`. Nothing is written into your IME's dir.
 
 Ideas and planned subcommands are tracked in [BACKLOG.md](BACKLOG.md).

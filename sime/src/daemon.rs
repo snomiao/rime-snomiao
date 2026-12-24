@@ -53,6 +53,8 @@ fn key(paths: &Paths) -> String {
     for p in [&paths.lib, &paths.shared, &paths.source, &paths.user] {
         p.hash(&mut h);
     }
+    // the daemon's lua sees its own env, so a different setting needs its own daemon
+    std::env::var_os("RIME_LLM_OFF").hash(&mut h);
     format!("{:016x}", h.finish())
 }
 

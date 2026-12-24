@@ -166,6 +166,12 @@ enum DraftCmd {
 
 fn main() -> ExitCode {
     rime::trace("main");
+    // The schema's LLM filter spawns a shell per preedit and makes candidates
+    // depend on a cache that changes over time; keep it off unless asked
+    // (RIME_LLM_OFF=0). Set before any thread starts or librime loads.
+    if std::env::var_os("RIME_LLM_OFF").is_none() {
+        std::env::set_var("RIME_LLM_OFF", "1");
+    }
     let cli = Cli::parse();
     match run(cli) {
         Ok(code) => code,
