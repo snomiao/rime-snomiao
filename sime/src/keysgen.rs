@@ -6,6 +6,7 @@
 //! the concatenated combo is replayed once more before it is returned.
 
 use crate::check;
+use crate::dictindex;
 use crate::keys;
 use crate::rime::{Candidate, Context, Rime};
 use serde_json::{json, Value};
@@ -139,7 +140,7 @@ pub fn generate(
         let wanted = wanted_substrings(&graphemes, &spans);
         let info = load_schema_info(&schema, source, shared);
         let files = collect_dict_files(&info.dictionaries, source, shared);
-        let map = build_reverse_index(&files, &wanted).map_err(GenError::fatal)?;
+        let map = build_reverse_index(&files, &wanted, cache_dir, &schema).map_err(GenError::fatal)?;
         Some(Resolver {
             map,
             prefixes: info.prefixes,
@@ -1046,21 +1047,38 @@ fn wanted_substrings(graphemes: &[String], spans: &[(usize, usize)]) -> HashSet<
 fn build_reverse_index(
     files: &[(String, PathBuf)],
     wanted: &HashSet<String>,
+    cache_dir: &Path,
+    schema: &str,
 ) -> Result<HashMap<String, Vec<CodeEntry>>, String> {
-    let mut map: HashMap<String, Vec<CodeEntry>> = HashMap::new();
-    for (dict, path) in files {
-        scan_dict_file(path, dict, wanted, &mut map)
-            .map_err(|e| format!("read {}: {e}", path.display()))?;
-    }
-    Ok(map)
+    let rows = dictindex::lookup(files, wanted, cache_dir, schema, scan_dict_rows)?;
+    Ok(rows
+        .into_iter()
+        .map(|(text, rows)| {
+            let entries = rows.into_iter().map(|r| CodeEntry { code: r.code, dictionary: r.dictionary }).collect();
+            (text, entries)
+        })
+        .collect())
 }
 
+#[cfg(test)]
 fn scan_dict_file(
     path: &Path,
     dict: &str,
     wanted: &HashSet<String>,
     map: &mut HashMap<String, Vec<CodeEntry>>,
 ) -> std::io::Result<()> {
+    scan_dict_rows(path, &mut |text, code| {
+        if wanted.contains(text) {
+            map.entry(text.to_string()).or_default().push(CodeEntry {
+                code: code.to_string(),
+                dictionary: dict.to_string(),
+            });
+        }
+    })
+}
+
+/// Call `row(text, code)` for every entry in a dictionary's body.
+fn scan_dict_rows(path: &Path, row: &mut dyn FnMut(&str, &str)) -> std::io::Result<()> {
     let file = File::open(path)?;
     let mut rdr = BufReader::new(file);
     let mut buf = Vec::new();
@@ -1086,13 +1104,10 @@ fn scan_dict_file(
         let mut parts = line.splitn(3, '\t');
         let Some(text) = parts.next() else { continue };
         let Some(code) = parts.next() else { continue };
-        if text.is_empty() || code.is_empty() || !wanted.contains(text) {
+        if text.is_empty() || code.is_empty() {
             continue;
         }
-        map.entry(text.to_string()).or_default().push(CodeEntry {
-            code: code.to_string(),
-            dictionary: dict.to_string(),
-        });
+        row(text, code);
     }
     Ok(())
 }

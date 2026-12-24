@@ -1,4 +1,5 @@
 mod check;
+mod dictindex;
 mod draft;
 mod keys;
 mod keysgen;

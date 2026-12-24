@@ -61,6 +61,11 @@ How it works:
   from the active schema's dictionaries, then each entry's code is typed and
   selected with digits/space, paging (`{Page_Down}`) as needed. Punctuation not
   in a dictionary is produced from the punctuator/symbol keys.
+- Dictionary lookups go through a sorted index of the schema's dictionaries,
+  `~/.local/share/sime/keys-index/<schema>.idx` (about 65 MB for
+  `sno_jpn_wubi86_eng`), searched in place. It is built on first use (a couple
+  of seconds) and rebuilt automatically when any of those dictionaries changes;
+  deleting it is always safe.
 - Every generated sequence is replayed on a fresh Rime session before output;
   `--draft` replays the written draft too. `keys` always runs with learning off
   and mirrors the schema pinned by `-s/--schema`.
