@@ -40,7 +40,7 @@ The app saves the draft in local storage. **Export profile** creates a JSON copy
 - `lua/sno_languages.lua` loads the table and handles mode changes and candidates.
 - `sno_languages.tsv` contains the selected settings and precomputed lookup keys.
 
-The app checks for the schema in `~/Library/Rime` on macOS, `%APPDATA%/Rime` on Windows, and the standard Fcitx5, IBus and Fcitx user directories on Linux, in that order. A conflicting custom patch stops Apply before writing. The dictionary has no network fallback. Any separately installed Ollama filter stays independent.
+The app checks for the schema in `~/Library/Rime` on macOS, `%APPDATA%/Rime` on Windows, and the standard Fcitx5, IBus and Fcitx user directories on Linux, in that order. A conflicting custom patch stops Apply before writing. The dictionary has no network fallback.
 
 ## Verification
 
@@ -50,4 +50,4 @@ cargo test --manifest-path src-tauri/Cargo.toml
 bash tests/rime.sh
 ```
 
-The macOS integration test uses the installed Squirrel libraries and a matching `rime_api.h` in `$RIME_INCLUDE` or `~/.cache/rime-harness/inc`. It builds a temporary profile, checks the candidate text, comments, Space commit, mixed readings, one-shot lookup and persistent shortcut, and replaces an optional Ollama filter with a pass-through in that profile if present. It prints the temporary directory for inspecting Rime logs.
+The macOS integration test uses the installed Squirrel libraries and a matching `rime_api.h` in `$RIME_INCLUDE` or `~/.cache/rime-harness/inc`. It builds a temporary profile, checks the candidate text, comments, Space commit, mixed readings, one-shot lookup and persistent shortcut. It prints the temporary directory for inspecting Rime logs.

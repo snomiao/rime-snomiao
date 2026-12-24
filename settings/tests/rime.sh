@@ -18,8 +18,6 @@ if [ -d "$HOME/Library/Rime/build" ]; then
   find "$HOME/Library/Rime/build" -name '*.bin' -exec cp {} "$u/build/" \;
 fi
 sed 's/PREFIX/F/' settings/src-tauri/languages.patch.yaml > "$u/sno_jpn_wubi86_eng.custom.yaml"
-# Isolate the unrelated Ollama filter so this test makes no model calls.
-sed -i '' 's/^llm_filter = require("llm_filter")/llm_filter = function(input) for c in input:iter() do yield(c) end end/' "$u/rime.lua"
 {
   printf 'sno1\tlearn\tF\tControl+Shift+l\n'
   bun -e 'import {compile,defaults,serialize} from "./settings/ui/model.js";process.stdout.write(serialize(compile(defaults())))'
